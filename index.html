@@ -261,7 +261,8 @@ function stRender(m, toTop) {
   ST.apps.forEach(function (a) {
     // a Sajtószemle csak 4 óránként frissít, a többi app negyedóránként
     var lim = a.app == "sajto" ? [5 * H, 13 * H] : [45 * 60000, 3 * H];
-    var seen = Math.max(a.push || 0, a.last || 0), age = now - seen;
+    // az app állapota a telefon jelentkezése szerint (a szkript tartalék-letöltése nem számít bele)
+    var seen = a.push || a.last || 0, age = now - seen;
     var b = !seen ? stBadge("gap2", "még nem jelentkezett") : age < lim[0] ? stBadge("ok", "rendben") :
       age < lim[1] ? stBadge("hot", "késik") : stBadge("gap2", "nem jelentkezik");
     var quiet = a.sources.filter(function (s) { return now - s.last > 24 * H; });
@@ -276,11 +277,15 @@ function stRender(m, toTop) {
       (quiet.length - broken.length ? stBadge("hot", (quiet.length - broken.length) + " forrás 1 napja csendes") : "") + "</div>" +
       "<div class=\"sum\">Utoljára jelentkezett: " + stAgo(a.push) + " · legutóbbi új hír: " + stAgo(a.last) + " · 24 óra alatt " +
       a.d24 + " új hír · " + a.sources.length + " forrás</div>" +
+      (a.tart ? "<div class=\"sum\">🛟 A telefon helyett a szkript hozta a híreket: " + stAgo(a.tart.t) +
+        (a.tart.hiba ? " – hiba: " + esc(a.tart.hiba) : " – " + a.tart.n + " új hír, " + a.tart.lap + " lapból" +
+        (a.tart.rossz ? " (" + a.tart.rossz + " lap innen nem olvasható)" : "")) + "</div>" : "") +
       "<details id=\"st_" + esc(a.app) + "\"><summary>A források (a legrégebben hallgatók elöl)</summary><ul>" + srcRows + "</ul></details></div>";
   });
   // a szkript saját feladatai
   var tr = ST.triggers || [];
-  var need = [["takaritas", "napi takarítás"], ["megnyilatkozasFrissites", "Megnyilatkozások (félóránként)"]];
+  var need = [["takaritas", "napi takarítás"], ["megnyilatkozasFrissites", "Megnyilatkozások (félóránként)"],
+    ["tartalekFrissites", "tartalék hírletöltés, ha a telefon hallgat (félóránként)"]];
   var trRows = need.map(function (x) {
     return "<li>" + x[1] + ": " + (tr.indexOf(x[0]) >= 0 ? stBadge("ok", "beállítva") : stBadge("gap2", "hiányzik")) + "</li>";
   }).join("");
