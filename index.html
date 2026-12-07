@@ -1,13 +1,15 @@
 <!doctype html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Hírfigyelő</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1565c0">
 <style>body{font:16px system-ui,sans-serif;background:#fafaf7;color:#1d1d1b;margin:40px 16px}
 @media (prefers-color-scheme:dark){body{background:#1c1c1c;color:#e9e7e2}}</style></head>
 <body><p id="hf_load">Hírfigyelő betöltése…</p>
 <script>
-/* Hírfigyelő – betöltő (v28, GitHub-os).
+/* Hírfigyelő – betöltő (v28, GitHub-os; v47: telepíthető webapp, Megosztás-célpont: megoszt.html).
    Ez az oldal nem változik többé: az oldal kódját induláskor a szkripttől kéri le (json=oldal), és megjegyzi,
    így a következő megnyitás azonnali. Ha a szkriptben új verzió van, egyszer magától újratölt. */
+if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
 (function () {
   var EXEC = "https://script.google.com/macros/s/AKfycbyfEArzFzg5ZGgTkmv4CWXSEh3S1gum6UwwLsudhsXIysnuOK249tX7WqYhTo8aHelKyg/exec";
   var TOK = (function () { var t = ""; try { t = localStorage.getItem("hf_tok") || ""; } catch (e) {}
@@ -23,6 +25,8 @@
     scripts.forEach(function (s) { s.parentNode.removeChild(s); });
     document.title = d.title || "Hírfigyelő";
     document.head.innerHTML = d.head.innerHTML;
+    /* v47: a webapp-leírás maradjon (Megosztás-célpont a telefonon) */
+    var mf = document.createElement("link"); mf.rel = "manifest"; mf.href = "manifest.webmanifest"; document.head.appendChild(mf);
     if (!document.querySelector("meta[name=viewport]")) {
       var mv = document.createElement("meta"); mv.name = "viewport"; mv.content = "width=device-width, initial-scale=1"; document.head.appendChild(mv);
     }

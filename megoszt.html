@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Hírfigyelő – elrakás</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>body{font:17px system-ui,sans-serif;background:#fafaf7;color:#1d1d1b;margin:28px 18px;line-height:1.45}
+@media (prefers-color-scheme:dark){body{background:#1c1c1c;color:#e9e7e2}a{color:#7fb2ff}}
+.m{color:#6b6b66;font-size:15px}button,a.b{font:16px system-ui;padding:10px 16px;margin:14px 8px 0 0;border-radius:8px;border:1px solid #bbb;background:none;color:inherit;text-decoration:none;display:inline-block}</style></head>
+<body><div id="o">📌 Elrakás a Hírfigyelőbe…</div>
+<script>
+/* v47: a telefon Megosztás menüjéből ide érkezik a cikk (cím, szöveg, link); a szkript Elrakott listájába küldi. */
+(function () {
+  var EXEC = "https://script.google.com/macros/s/AKfycbyfEArzFzg5ZGgTkmv4CWXSEh3S1gum6UwwLsudhsXIysnuOK249tX7WqYhTo8aHelKyg/exec";
+  var o = document.getElementById("o");
+  var esc = function (s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var q = new URLSearchParams(location.search);
+  var title = (q.get("title") || "").trim(), text = (q.get("text") || "").trim(), url = (q.get("url") || "").trim();
+  if (!url) { var m = text.match(/https?:\/\/\S+/); if (m) { url = m[0]; text = text.replace(m[0], "").trim(); } }
+  /* a PressReader app szövege gyakran: „Cím – Lap neve” vagy több sor; az első sor a cím, a többi a lead */
+  var sor = text.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+  if (!title && sor.length) title = sor.shift();
+  var lead = sor.join(" ");
+  var tok = ""; try { tok = localStorage.getItem("hf_tok") || ""; } catch (e) {}
+  if (!tok) { o.innerHTML = "❌ Előbb nyissa meg egyszer a Hírfigyelőt ezen a telefonon, és adja meg a titkos kódot."; return; }
+  if (!url) { o.innerHTML = "❌ A megosztott tartalomban nincs link."; return; }
+  fetch(EXEC + "?json=bekuld&t=" + encodeURIComponent(tok) + "&url=" + encodeURIComponent(url) + "&title=" + encodeURIComponent(title) + "&lead=" + encodeURIComponent(lead.slice(0, 900)), { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (!j || j.error) { o.innerHTML = "❌ " + esc((j && j.error) || "ismeretlen hiba"); return; }
+      o.innerHTML = "📌 <b>Elrakva</b>" + (j.mar ? " (már korábban is ott volt)" : "") + "<div class=m>" + esc(j.title) + "</div><p>" +
+        (j.online ? "🌐 Online változat: <a href=\"" + esc(j.online) + "\">" + esc(j.onlineHost) + "</a>" : j.pr ? "Online változatot nem találtam – a PressReader-link maradt." : "") +
+        "</p><a class=b href=\"./\">Hírfigyelő megnyitása</a><button onclick=\"history.length>1?history.back():window.close()\">Vissza</button>";
+    })
+    .catch(function () { o.innerHTML = "❌ Nincs kapcsolat a szkripttel. Próbálja újra."; });
+})();
+</script></body></html>
