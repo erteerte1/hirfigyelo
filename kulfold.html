@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Külföldi hírek</title>
+<style>body{font:16px system-ui,sans-serif;background:#fafaf7;color:#1d1d1b;margin:40px 16px}
+@media (prefers-color-scheme:dark){body{background:#1c1c1c;color:#e9e7e2}}</style></head>
+<body><p id="hf_load">Külföldi hírek betöltése…</p>
+<script>
+/* Külföldi hírek – megosztott betöltő (v58). A link végén (#…) a megosztási kulcs: ezzel kizárólag a külföldi
+   hírek listája és a Legfontosabb témák érhető el, a Hírfigyelő többi része nem. A kulcsot a böngésző megjegyzi, így a cím később kulcs nélkül is működik. */
+(function () {
+  var EXEC = "https://script.google.com/macros/s/AKfycbyfEArzFzg5ZGgTkmv4CWXSEh3S1gum6UwwLsudhsXIysnuOK249tX7WqYhTo8aHelKyg/exec";
+  var K = (location.hash || "").replace(/^#/, "").trim();
+  try { if (K) localStorage.setItem("hf_kf_kulcs", K); else K = localStorage.getItem("hf_kf_kulcs") || ""; } catch (e) {}
+  var KEY = "hf_oldal_kulfold";
+  var msg = function (t) { var p = document.getElementById("hf_load"); if (p) p.textContent = t; };
+  if (!K) { msg("Ehhez az oldalhoz a teljes megosztott link kell (a # utáni résszel együtt)."); return; }
+  function show(html) {
+    var d = new DOMParser().parseFromString(html, "text/html");
+    var scripts = [].slice.call(d.querySelectorAll("script"));
+    scripts.forEach(function (s) { s.parentNode.removeChild(s); });
+    document.head.innerHTML = d.head.innerHTML;
+    document.title = "Külföldi hírek";
+    if (!document.querySelector("meta[name=viewport]")) {
+      var mv = document.createElement("meta"); mv.name = "viewport"; mv.content = "width=device-width, initial-scale=1"; document.head.appendChild(mv);
+    }
+    document.body.innerHTML = d.body.innerHTML;
+    scripts.forEach(function (s) { var n = document.createElement("script"); n.text = s.textContent; document.body.appendChild(n); });
+  }
+  var c = null;
+  try { c = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+  if (c && c.html && c.k === K) show(c.html); else c = null;
+  fetch(EXEC + "?t=" + encodeURIComponent(K) + "&json=oldal&csak=kulfold", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (!j || !j.html) {
+        if (j && /megtagadva/.test(j.error || "")) {
+          try { localStorage.removeItem("hf_kf_kulcs"); localStorage.removeItem(KEY); } catch (e) {}
+          document.body.innerHTML = "<p style=\"margin:40px 16px;font:16px system-ui\">Ez a megosztási link már nem érvényes. Kérjen újat attól, aki küldte.</p>";
+          return;
+        }
+        if (!c) msg("Nem sikerült betölteni: " + ((j && j.error) || "ismeretlen hiba") + ". Frissítse az oldalt.");
+        return;
+      }
+      try { localStorage.setItem(KEY, JSON.stringify({ v: j.v, k: K, html: j.html })); } catch (e) {}
+      if (!c) show(j.html); else if (c.v !== j.v) location.reload();
+    })
+    .catch(function () { if (!c) msg("Nincs kapcsolat. Ellenőrizze a netet, és frissítse az oldalt."); });
+})();
+</script>
+</body></html>
